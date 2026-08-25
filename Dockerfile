@@ -77,6 +77,20 @@ RUN --mount=type=cache,id=ragflow_apt,target=/var/cache/apt,sharing=locked \
     apt -o Acquire::Retries=5 install -y nginx=${NGINX_VERSION} && \
     apt-mark hold nginx
 
+# Build the ngx_brotli static module against the pinned nginx version so
+# precompressed .br assets produced by the web build can be served directly.
+RUN --mount=type=cache,id=ragflow_apt,target=/var/cache/apt,sharing=locked \
+    apt -o Acquire::Retries=5 install -y build-essential libpcre2-dev zlib1g-dev libbrotli-dev && \
+    NGINX_SRC_VERSION="${NGINX_VERSION%%-*}" && \
+    curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "https://nginx.org/download/nginx-${NGINX_SRC_VERSION}.tar.gz" | tar xz -C /tmp && \
+    git clone --depth 1 --recurse-submodules https://github.com/google/ngx_brotli /tmp/ngx_brotli && \
+    cd "/tmp/nginx-${NGINX_SRC_VERSION}" && \
+    ./configure --with-compat --add-dynamic-module=/tmp/ngx_brotli && \
+    make modules && \
+    mkdir -p /etc/nginx/modules && \
+    cp objs/ngx_http_brotli_static_module.so /etc/nginx/modules/ && \
+    rm -rf "/tmp/nginx-${NGINX_SRC_VERSION}" /tmp/ngx_brotli
+
 # Install uv
 RUN --mount=type=bind,from=infiniflow/ragflow_deps:latest,source=/,target=/deps \
     if [ "$NEED_MIRROR" == "1" ]; then \

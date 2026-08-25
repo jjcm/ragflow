@@ -3,6 +3,8 @@ server {
     server_name _;
     root /ragflow/web/dist;
 
+    brotli_static on;
+
     gzip on;
     gzip_min_length 1k;
     gzip_comp_level 9;
