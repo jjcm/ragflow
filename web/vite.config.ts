@@ -242,9 +242,14 @@ export default defineConfig(({ mode }) => {
         },
         output: {
           manualChunks(id) {
-            // if (id.includes('src/components')) {
-            //   return 'components';
-            // }
+            // Bundler runtime helpers (vite preload helper, commonjs helpers)
+            // are imported by nearly every chunk. Left alone, rollup hoists
+            // them into whichever chunk happens to be built first — pinning a
+            // heavy vendor chunk onto the boot path just to reach a tiny
+            // helper. Keep them in a dedicated micro-chunk instead.
+            if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+              return 'js-helpers';
+            }
 
             if (id.includes('src/locales/') && id.endsWith('.ts')) {
               const match = id.match(/src\/locales\/([^/]+)\.ts$/);

@@ -11,14 +11,22 @@ import { useFetchNextKnowledgeListByPage } from '@/hooks/use-knowledge-request';
 import { useQueryClient } from '@tanstack/react-query';
 import { pick } from 'lodash';
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { DatasetCard } from './dataset-card';
-import { DatasetCreatingDialog } from './dataset-creating-dialog';
 import { useSaveKnowledge } from './hooks';
 import { useRenameDataset } from './use-rename-dataset';
 import { useSelectOwners } from './use-select-owners';
+
+// The creating dialog statically pulls in the whole dataset-configuration
+// tree (chunk-method panels, tag word cloud, @antv/g2, ...). Load it only
+// when the dialog is actually opened to keep it off the list page boot path.
+const DatasetCreatingDialog = lazy(() =>
+  import('./dataset-creating-dialog').then((m) => ({
+    default: m.DatasetCreatingDialog,
+  })),
+);
 
 export default function Datasets() {
   const { t } = useTranslation();
@@ -151,11 +159,13 @@ export default function Datasets() {
         </article>
       )}
       {visible && (
-        <DatasetCreatingDialog
-          hideModal={hideModal}
-          onOk={onCreateOk}
-          loading={creatingLoading}
-        ></DatasetCreatingDialog>
+        <Suspense fallback={null}>
+          <DatasetCreatingDialog
+            hideModal={hideModal}
+            onOk={onCreateOk}
+            loading={creatingLoading}
+          ></DatasetCreatingDialog>
+        </Suspense>
       )}
       {datasetRenameVisible && (
         <RenameDialog
